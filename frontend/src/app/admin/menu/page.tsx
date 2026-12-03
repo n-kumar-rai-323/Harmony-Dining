@@ -54,7 +54,6 @@ import type { Paginated } from '@/lib/admin/types';
 import {
   menuApi,
   MENU_PATH,
-  formatPrice,
   publishBlocker,
   type AddOn,
   type BulkAction,
@@ -66,6 +65,7 @@ import {
 } from '@/lib/admin/resources/menu';
 import { CategoryDialog, DietaryMark, ItemDialog } from './menu-dialogs';
 import { MenuConfigPanels } from './menu-config-panels';
+import { InlinePrice } from './inline-price';
 
 /* ----------------------------------------------------------- reorder dialog */
 
@@ -345,7 +345,12 @@ export default function AdminMenuPage() {
         </Box>
       ),
     },
-    { key: 'price', header: 'Price', width: 110, render: (r) => formatPrice(r) },
+    {
+      key: 'price',
+      header: 'Price',
+      width: 120,
+      render: (r) => <InlinePrice item={r} canEdit={canUpdate} onSaved={reloadAll} />,
+    },
     { key: 'variants', header: 'Variants', width: 80, align: 'right', render: (r) => r.variants.length || '—' },
     {
       key: 'status',
@@ -398,20 +403,27 @@ export default function AdminMenuPage() {
     <Box>
       <PageHeader
         title="Menu"
-        subtitle="Groups, categories, dishes, variants and templates."
+        subtitle="Add and edit your dishes. Click a price to change it. Groups, templates and portion sizes are under Advanced setup."
         action={
           canCreate && tab === 'items' && (
-            <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => setItemDialog('new')} data-testid="add-item">
-              Add item
+            <Button variant="contained" size="large" startIcon={<AddRoundedIcon />} onClick={() => setItemDialog('new')} data-testid="add-item">
+              Add dish
             </Button>
           )
         }
       />
 
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
-        <Tab value="items" label="Items" data-testid="tab-items" />
-        <Tab value="config" label="Configuration" data-testid="tab-config" />
+        <Tab value="items" label="Dishes" data-testid="tab-items" />
+        <Tab value="config" label="Advanced setup" data-testid="tab-config" />
       </Tabs>
+
+      {tab === 'config' && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          You usually do not need this page. Categories and veg / non-veg labels can be created straight from the dish form.
+          Use this for groups, portion sizes, add-ons and ready-made menu templates.
+        </Typography>
+      )}
 
       {tab === 'config' && (
         <MenuConfigPanels

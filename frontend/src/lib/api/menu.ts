@@ -21,6 +21,10 @@ type ApiMenuItem = {
   imageUrl: string | null;
   tags: string[];
   ingredients: string[];
+  allergens?: string[];
+  spiceLevel?: number | null;
+  prepTimeMinutes?: number | null;
+  subcategory?: string | null;
   dietary: DietaryType | null;
   dietaryLabel?: string | null;
   dietaryColor?: string | null;
@@ -65,6 +69,10 @@ function apiItemToLocal(item: ApiMenuItem): MenuItem {
         : undefined,
     imageUrl: item.imageUrl,
     ingredients: item.ingredients,
+    allergens: item.allergens ?? [],
+    spiceLevel: item.spiceLevel ?? null,
+    prepTimeMinutes: item.prepTimeMinutes ?? null,
+    subcategory: item.subcategory ?? null,
     tags: item.tags,
     dietary: item.dietary,
     dietaryLabel: item.dietaryLabel ?? null,

@@ -156,6 +156,7 @@ jobs:
             test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
             compose config --quiet
             sudo -n env COMPOSE_PROJECT_NAME="$EC2_COMPOSE_PROJECT" BACKUP_DIR=/var/backups/harmony sh deploy/backup.sh
+            compose build migrate
             compose build backend
             compose build frontend
             compose up -d --wait --wait-timeout 180

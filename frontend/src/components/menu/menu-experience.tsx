@@ -143,17 +143,6 @@ const sidebarIcons = [
   StarBorderRoundedIcon,
 ];
 
-const groupImage: Record<string, string> = {
-  FOOD:
-    '/images/menu/harmony-food-menu-bg.jpg',
-
-  BEVERAGES:
-    '/images/menu/harmony-beverages-menu-bg.jpg',
-
-  BAR:
-    '/images/menu/harmony-bar-menu-bg.jpg',
-};
-
 /* =========================================================
    HELPERS
 ========================================================= */
@@ -2022,143 +2011,41 @@ export default function MenuExperience({
                               },
                           }}
                         >
-                          {/* IMAGE */}
+                          {/* IMAGE: only shown when the dish has its own photo,
+                              so a stock picture is never passed off as the dish. */}
 
-                          <Box
-                            sx={{
-                              position:
-                                'relative',
-
-                              aspectRatio:
-                                '4 / 3',
-
-                              overflow:
-                                'hidden',
-                            }}
-                          >
-                            <Image
-                              src={
-                                entry
-                                  .item
-                                  .imageUrl ??
-                                groupImage[
-                                  entry
-                                    .group
-                                ] ??
-                                groupImage.FOOD
-                              }
-                              alt={
-                                entry
-                                  .item
-                                  .name
-                              }
-                              fill
-                              loading="lazy"
-                              quality={75}
-                              sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, (max-width: 1600px) 40vw, 28vw"
-                              style={{
-                                objectFit:
-                                  'cover',
-                                filter:
-                                  entry
-                                    .item
-                                    .isAvailable ===
-                                  false
-                                    ? 'grayscale(0.6) brightness(0.85)'
-                                    : undefined,
-                              }}
-                            />
-
-                            {entry.item
-                              .isAvailable ===
-                              false && (
-                              <Box
-                                sx={{
-                                  position:
-                                    'absolute',
-                                  top: 10,
-                                  left: 10,
-                                  px: 1,
-                                  py: 0.45,
-                                  borderRadius: 999,
-                                  bgcolor:
-                                    'error.dark',
-                                  color: '#fff',
-                                  boxShadow: (t) =>
-                                    t.shadows[3],
-                                }}
-                              >
-                                <Typography
-                                  variant="overline"
-                                  sx={{
-                                    fontWeight: 900,
-                                  }}
-                                >
-                                  Sold out
-                                </Typography>
-                              </Box>
-                            )}
-
+                          {entry.item.imageUrl && (
                             <Box
                               sx={{
-                                position:
-                                  'absolute',
-
-                                top: 10,
-                                right: 10,
-
-                                px: 1,
-                                py: 0.45,
-
-                                borderRadius:
-                                  999,
-
-                                bgcolor:
-                                  alpha(
-                                    theme
-                                      .palette
-                                      .background
-                                      .paper,
-                                    0.92,
-                                  ),
-
-                                color:
-                                  'primary.dark',
-
-                                boxShadow:
-                                  theme
-                                    .shadows[3],
-
-                                backdropFilter:
-                                  'blur(8px)',
-
-                                WebkitBackdropFilter:
-                                  'blur(8px)',
+                                position: 'relative',
+                                aspectRatio: '16 / 10',
+                                overflow: 'hidden',
+                                bgcolor: 'action.hover',
                               }}
                             >
-                              <Typography
-                                variant="overline"
-                                sx={{
-                                  fontWeight:
-                                    900,
+                              <Image
+                                src={entry.item.imageUrl}
+                                alt={entry.item.name}
+                                fill
+                                loading="lazy"
+                                quality={75}
+                                sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, (max-width: 1600px) 40vw, 28vw"
+                                style={{
+                                  objectFit: 'cover',
+                                  filter:
+                                    entry.item.isAvailable === false
+                                      ? 'grayscale(0.6) brightness(0.85)'
+                                      : undefined,
                                 }}
-                              >
-                                {entry.group ===
-                                'BEVERAGES'
-                                  ? 'DRINK'
-                                  : (
-                                      groupList.find((g) => g.key === entry.group)?.name ??
-                                      legacyGroupName(entry.group)
-                                    ).toUpperCase()}
-                              </Typography>
+                              />
                             </Box>
-                          </Box>
+                          )}
 
                           {/* CARD CONTENT */}
 
                           <Box
                             sx={{
-                              p: 1.45,
+                              p: 2,
 
                               flex: 1,
 
@@ -2171,172 +2058,165 @@ export default function MenuExperience({
                           >
                             <Typography
                               variant="overline"
-                              sx={{
-                                color:
-                                  'secondary.dark',
-
-                                fontWeight:
-                                  800,
-                              }}
+                              sx={{ color: 'secondary.dark', fontWeight: 800 }}
                             >
-                              {
-                                entry.categoryName
-                              }
+                              {entry.categoryName}
+                              {entry.item.subcategory
+                                ? ` · ${entry.item.subcategory}`
+                                : ''}
                             </Typography>
 
                             <Stack
                               direction="row"
                               spacing={0.75}
-                              sx={{
-                                mt: 0.5,
-                                alignItems: 'center',
-                              }}
+                              sx={{ mt: 0.5, alignItems: 'flex-start' }}
                             >
-                              <DietaryDot
-                                type={
-                                  entry
-                                    .item
-                                    .dietary
-                                }
-                                label={entry.item.dietaryLabel}
-                                color={entry.item.dietaryColor}
-                              />
-                              <Typography
-                                component="h3"
-                                variant="h6"
-                              >
-                                {
-                                  entry
-                                    .item
-                                    .name
-                                }
+                              <Box sx={{ pt: 0.45 }}>
+                                <DietaryDot
+                                  type={entry.item.dietary}
+                                  label={entry.item.dietaryLabel}
+                                  color={entry.item.dietaryColor}
+                                />
+                              </Box>
+                              <Typography component="h3" variant="h6" sx={{ lineHeight: 1.25 }}>
+                                {entry.item.name}
                               </Typography>
                             </Stack>
 
-                            {entry.item.tags &&
-                              entry.item.tags
-                                .length > 0 && (
-                                <Stack
-                                  direction="row"
-                                  spacing={0.5}
+                            {entry.item.description && (
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  mt: 0.75,
+                                  color: 'text.secondary',
+                                  display: '-webkit-box',
+                                  WebkitLineClamp: 3,
+                                  WebkitBoxOrient: 'vertical',
+                                  overflow: 'hidden',
+                                }}
+                              >
+                                {entry.item.description}
+                              </Typography>
+                            )}
+
+                            {entry.item.ingredients &&
+                              entry.item.ingredients.length > 0 && (
+                                <Typography
+                                  variant="caption"
                                   sx={{
                                     mt: 0.75,
-                                    flexWrap: 'wrap',
-                                    rowGap: 0.5,
+                                    color: 'text.secondary',
+                                    display: '-webkit-box',
+                                    WebkitLineClamp: 2,
+                                    WebkitBoxOrient: 'vertical',
+                                    overflow: 'hidden',
                                   }}
                                 >
-                                  {entry.item.tags
-                                    .slice(0, 4)
-                                    .map((tag) => (
-                                      <Chip
-                                        key={tag}
-                                        label={tag}
-                                        size="small"
-                                        variant="outlined"
-                                        sx={{
-                                          height: 20,
-                                          fontSize:
-                                            '0.65rem',
-                                          textTransform:
-                                            'capitalize',
-                                          borderColor:
-                                            'secondary.main',
-                                          color:
-                                            'secondary.dark',
-                                        }}
-                                      />
-                                    ))}
-                                </Stack>
+                                  <Box component="span" sx={{ fontWeight: 800, color: 'secondary.dark' }}>
+                                    Ingredients:{' '}
+                                  </Box>
+                                  {entry.item.ingredients.join(', ')}
+                                </Typography>
                               )}
 
-                            <Typography
-                              variant="overline"
-                              sx={{
-                                mt: 0.65,
+                            {entry.item.allergens &&
+                              entry.item.allergens.length > 0 && (
+                                <Typography variant="caption" sx={{ mt: 0.5, color: 'text.secondary' }}>
+                                  <Box component="span" sx={{ fontWeight: 800, color: 'secondary.dark' }}>
+                                    Contains:{' '}
+                                  </Box>
+                                  {entry.item.allergens.join(', ')}
+                                </Typography>
+                              )}
 
-                                color:
-                                  'secondary.dark',
+                            {(entry.item.spiceLevel || entry.item.prepTimeMinutes) && (
+                              <Stack direction="row" spacing={1.5} sx={{ mt: 0.75, color: 'text.secondary' }}>
+                                {entry.item.spiceLevel ? (
+                                  <Typography variant="caption">
+                                    Spice: {['Mild', 'Medium', 'Hot'][Math.min(Math.max(entry.item.spiceLevel, 1), 3) - 1]}
+                                  </Typography>
+                                ) : null}
+                                {entry.item.prepTimeMinutes ? (
+                                  <Typography variant="caption">{entry.item.prepTimeMinutes} min</Typography>
+                                ) : null}
+                              </Stack>
+                            )}
 
-                                fontWeight:
-                                  800,
-                              }}
-                            >
-                              Ingredients
-                            </Typography>
+                            {entry.item.tags && entry.item.tags.length > 0 && (
+                              <Stack direction="row" spacing={0.5} sx={{ mt: 0.75, flexWrap: 'wrap', rowGap: 0.5 }}>
+                                {entry.item.tags.slice(0, 4).map((tag) => (
+                                  <Chip
+                                    key={tag}
+                                    label={tag}
+                                    size="small"
+                                    variant="outlined"
+                                    sx={{
+                                      height: 20,
+                                      fontSize: '0.65rem',
+                                      textTransform: 'capitalize',
+                                      borderColor: 'secondary.main',
+                                      color: 'secondary.dark',
+                                    }}
+                                  />
+                                ))}
+                              </Stack>
+                            )}
 
-                            <Typography
-                              variant="caption"
-                              sx={{
-                                mt: 0.25,
-
-                                minHeight:
-                                  38,
-
-                                color:
-                                  'text.secondary',
-
-                                display:
-                                  '-webkit-box',
-
-                                WebkitLineClamp:
-                                  2,
-
-                                WebkitBoxOrient:
-                                  'vertical',
-
-                                overflow:
-                                  'hidden',
-                              }}
-                            >
-                              {entry
-                                .item
-                                .ingredients &&
-                              entry
-                                .item
-                                .ingredients
-                                .length >
-                                0
-                                ? entry.item.ingredients.join(
-                                    ', ',
-                                  )
-                                : 'Ingredient details will be available soon.'}
-                            </Typography>
+                            {entry.item.variants && entry.item.variants.length > 1 && (
+                              <Box
+                                sx={{
+                                  mt: 1,
+                                  pt: 0.75,
+                                  borderTop: '1px dashed',
+                                  borderColor: 'divider',
+                                }}
+                              >
+                                {entry.item.variants.slice(0, 4).map((v) => (
+                                  <Box
+                                    key={v.name}
+                                    sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}
+                                  >
+                                    <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                      {v.name}
+                                    </Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                                      {formatPrice(v.price)}
+                                    </Typography>
+                                  </Box>
+                                ))}
+                                {entry.item.variants.length > 4 && (
+                                  <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                    +{entry.item.variants.length - 4} more options
+                                  </Typography>
+                                )}
+                              </Box>
+                            )}
 
                             <Box
                               sx={{
                                 mt: 'auto',
-
                                 pt: 1.1,
-
-                                display:
-                                  'flex',
-
-                                alignItems:
-                                  'center',
-
-                                justifyContent:
-                                  'space-between',
-
-                                gap: 1,
+                                display: 'flex',
+                                alignItems: 'baseline',
+                                gap: 0.75,
                               }}
                             >
-                              <Typography
-                                variant="subtitle2"
-                                sx={{
-                                  fontWeight:
-                                    800,
-
-                                  color:
-                                    'text.primary',
-                                }}
-                              >
-                                {price >
-                                0
-                                  ? formatPrice(
-                                      price,
-                                    )
-                                  : 'Ask'}
+                              {entry.item.variants && entry.item.variants.length > 1 && price > 0 && (
+                                <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                  From
+                                </Typography>
+                              )}
+                              <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
+                                {price > 0 ? formatPrice(price) : 'Ask'}
                               </Typography>
+                              {entry.item.isAvailable === false && (
+                                <Chip
+                                  label="Sold out"
+                                  size="small"
+                                  color="error"
+                                  sx={{ ml: 'auto', height: 22, fontWeight: 700 }}
+                                />
+                              )}
                             </Box>
                           </Box>
                         </Box>

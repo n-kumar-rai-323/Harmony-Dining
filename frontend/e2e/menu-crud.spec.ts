@@ -68,8 +68,6 @@ test.describe('menu CRUD (UI)', () => {
     await openMenu(page);
     for (const n of names('Item')) {
       await page.getByTestId('add-item').click();
-      await page.getByTestId('item-group').click();
-      await page.getByRole('option', { name: names('Grp')[0] }).click();
       await page.getByTestId('item-category').click();
       await page.getByRole('option', { name: names('Cat')[0] }).click();
       await page.getByTestId('item-name').fill(n);
@@ -94,5 +92,21 @@ test.describe('unauthenticated', () => {
   test('admin menu redirects to login', async ({ page }) => {
     await page.goto('/admin/menu');
     await expect(page.locator('#admin-login-email')).toBeVisible({ timeout: 20_000 });
+  });
+});
+
+test.describe('inline price', () => {
+  test('click a price, type, Enter saves and persists', async ({ page }) => {
+    await openMenu(page);
+    await page.getByTestId('search-items').fill(`Item ${RUN} 1`);
+    const edit = page.locator('[data-testid^="price-edit-"]').first();
+    await edit.click();
+    const input = page.locator('[data-testid^="price-input-"]').first();
+    await input.fill('777');
+    await input.press('Enter');
+    await expect(page.getByText('Price updated')).toBeVisible();
+    await page.reload();
+    await page.getByTestId('search-items').fill(`Item ${RUN} 1`);
+    await expect(page.getByText(/777/).first()).toBeVisible();
   });
 });
