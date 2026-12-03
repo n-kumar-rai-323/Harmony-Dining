@@ -94,3 +94,19 @@ test.describe('unauthenticated', () => {
     await expect(page.locator('#admin-login-email')).toBeVisible({ timeout: 20_000 });
   });
 });
+
+test.describe('inline price', () => {
+  test('click a price, type, Enter saves and persists', async ({ page }) => {
+    await openMenu(page);
+    await page.getByTestId('search-items').fill(`Item ${RUN} 1`);
+    const edit = page.locator('[data-testid^="price-edit-"]').first();
+    await edit.click();
+    const input = page.locator('[data-testid^="price-input-"]').first();
+    await input.fill('777');
+    await input.press('Enter');
+    await expect(page.getByText('Price updated')).toBeVisible();
+    await page.reload();
+    await page.getByTestId('search-items').fill(`Item ${RUN} 1`);
+    await expect(page.getByText(/777/).first()).toBeVisible();
+  });
+});
