@@ -3,7 +3,8 @@ import * as yup from 'yup';
 /* =========================================================
    MENU CATEGORY SCHEMA
    Mirrors backend CreateCategoryDto / UpdateCategoryDto
-   (backend/src/menu/dto.ts).
+   (backend/src/menu/dto.ts). The group is chosen from the
+   configurable group list, so it is an id, not an enum.
 ========================================================= */
 
 export const menuCategorySchema = yup.object({
@@ -14,10 +15,7 @@ export const menuCategorySchema = yup.object({
     .max(120, 'Name must be under 120 characters')
     .required('Name is required'),
 
-  group: yup
-    .mixed<'FOOD' | 'BEVERAGES' | 'BAR'>()
-    .oneOf(['FOOD', 'BEVERAGES', 'BAR'])
-    .required('Group is required'),
+  groupId: yup.string().required('Group is required'),
 
   description: yup
     .string()

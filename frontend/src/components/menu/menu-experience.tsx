@@ -64,8 +64,30 @@ type FlatMenuItem = {
 };
 
 /** The standard veg (green dot) / non-veg (maroon triangle) / egg (amber dot) mark. */
-function DietaryDot({ type }: { type: DietaryType | null | undefined }) {
+function DietaryDot({
+  type,
+  label: labelProp,
+  color,
+}: {
+  type: DietaryType | null | undefined;
+  label?: string | null;
+  color?: string | null;
+}) {
   if (!type) return null;
+  const legacy = type === 'VEG' || type === 'EGG' || type === 'NON_VEG';
+  if (!legacy) {
+    const c = color ?? '#9e9e9e';
+    const name = labelProp ?? type;
+    return (
+      <Box
+        title={name}
+        aria-label={name}
+        sx={{ width: 14, height: 14, flexShrink: 0, border: '1.5px solid', borderColor: c, borderRadius: '3px', display: 'grid', placeItems: 'center' }}
+      >
+        <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: c }} />
+      </Box>
+    );
+  }
   const label = type === 'VEG' ? 'Veg' : type === 'EGG' ? 'Egg' : 'Non-veg';
   return (
     <Box
@@ -121,7 +143,7 @@ const sidebarIcons = [
   StarBorderRoundedIcon,
 ];
 
-const groupImage: Record<MenuGroup, string> = {
+const groupImage: Record<string, string> = {
   FOOD:
     '/images/menu/harmony-food-menu-bg.jpg',
 
@@ -135,6 +157,13 @@ const groupImage: Record<MenuGroup, string> = {
 /* =========================================================
    HELPERS
 ========================================================= */
+
+function legacyGroupName(key: string): string {
+  if (key === 'FOOD') return 'Food';
+  if (key === 'BEVERAGES') return 'Beverages';
+  if (key === 'BAR') return 'Bar';
+  return key.charAt(0) + key.slice(1).toLowerCase().replace(/_/g, ' ');
+}
 
 function getItemPrice(
   item: MenuItem,
@@ -213,6 +242,15 @@ export default function MenuExperience({
           : categoriesProp,
       [categoriesProp],
     );
+
+  /** Groups in display order (admin-managed, so not limited to Food / Beverages / Bar). */
+  const groupList = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const c of categories) {
+      if (!seen.has(c.group)) seen.set(c.group, c.groupName ?? legacyGroupName(c.group));
+    }
+    return [...seen.entries()].map(([key, name]) => ({ key, name }));
+  }, [categories]);
 
   const flatItems =
     useMemo<FlatMenuItem[]>(
@@ -717,15 +755,9 @@ export default function MenuExperience({
               All Menu
             </Button>
 
-            {(
-              [
-                'FOOD',
-                'BEVERAGES',
-                'BAR',
-              ] as MenuGroup[]
-            ).map(
+            {groupList.map(
               (
-                menuGroup,
+                { key: menuGroup, name: menuGroupName },
                 groupIndex,
               ) => {
                 const groupCategories =
@@ -778,13 +810,7 @@ export default function MenuExperience({
                             'secondary.light',
                         }}
                       >
-                        {menuGroup ===
-                        'FOOD'
-                          ? 'Food'
-                          : menuGroup ===
-                              'BEVERAGES'
-                            ? 'Beverages'
-                            : 'Bar'}
+                        {menuGroupName}
                       </Typography>
 
                       <Box
@@ -1683,17 +1709,11 @@ export default function MenuExperience({
                     All Types
                   </MuiMenuItem>
 
-                  <MuiMenuItem value="FOOD">
-                    Food
-                  </MuiMenuItem>
-
-                  <MuiMenuItem value="BEVERAGES">
-                    Beverages
-                  </MuiMenuItem>
-
-                  <MuiMenuItem value="BAR">
-                    Bar
-                  </MuiMenuItem>
+                  {groupList.map((g) => (
+                    <MuiMenuItem key={g.key} value={g.key}>
+                      {g.name}
+                    </MuiMenuItem>
+                  ))}
                 </Select>
 
                 {/* SORT */}
@@ -2024,7 +2044,8 @@ export default function MenuExperience({
                                 groupImage[
                                   entry
                                     .group
-                                ]
+                                ] ??
+                                groupImage.FOOD
                               }
                               alt={
                                 entry
@@ -2123,12 +2144,12 @@ export default function MenuExperience({
                                 }}
                               >
                                 {entry.group ===
-                                'FOOD'
-                                  ? 'FOOD'
-                                  : entry.group ===
-                                      'BEVERAGES'
-                                    ? 'DRINK'
-                                    : 'BAR'}
+                                'BEVERAGES'
+                                  ? 'DRINK'
+                                  : (
+                                      groupList.find((g) => g.key === entry.group)?.name ??
+                                      legacyGroupName(entry.group)
+                                    ).toUpperCase()}
                               </Typography>
                             </Box>
                           </Box>
@@ -2177,6 +2198,8 @@ export default function MenuExperience({
                                     .item
                                     .dietary
                                 }
+                                label={entry.item.dietaryLabel}
+                                color={entry.item.dietaryColor}
                               />
                               <Typography
                                 component="h3"

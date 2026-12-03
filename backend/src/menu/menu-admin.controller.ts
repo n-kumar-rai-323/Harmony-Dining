@@ -18,6 +18,7 @@ import type { AuthenticatedUser } from '../auth/types';
 import { auditContext } from '../common/request-context';
 import { MenuService } from './menu.service';
 import {
+  BulkItemsDto,
   CreateCategoryDto,
   CreateItemDto,
   ItemQueryDto,
@@ -34,8 +35,8 @@ export class MenuAdminController {
 
   @RequirePermissions('menu.read')
   @Get('categories')
-  listCategories() {
-    return this.menu.listCategories();
+  listCategories(@Query('archived') archived?: string) {
+    return this.menu.listCategories(archived === 'true' || archived === '1');
   }
 
   @RequirePermissions('menu.create')
@@ -184,5 +185,38 @@ export class MenuAdminController {
   ) {
     await this.menu.deleteItem(id, auditContext(req, actor));
     return { ok: true };
+  }
+
+  @RequirePermissions('menu.update')
+  @Post('categories/:id/restore')
+  @HttpCode(200)
+  restoreCategory(
+    @Param('id') id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    return this.menu.restoreCategory(id, auditContext(req, actor));
+  }
+
+  @RequirePermissions('menu.update')
+  @Post('items/bulk')
+  @HttpCode(200)
+  bulkItems(
+    @Body() dto: BulkItemsDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    return this.menu.bulkItems(dto, auditContext(req, actor));
+  }
+
+  @RequirePermissions('menu.update')
+  @Post('items/:id/restore')
+  @HttpCode(200)
+  restoreItem(
+    @Param('id') id: string,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Req() req: Request,
+  ) {
+    return this.menu.restoreItem(id, auditContext(req, actor));
   }
 }
