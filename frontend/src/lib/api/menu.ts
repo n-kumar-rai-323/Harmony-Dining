@@ -10,7 +10,7 @@ import { apiGet } from './client';
    Shapes returned by GET /api/public/menu
 ========================================================= */
 
-type ApiMenuVariant = { name: string; price: number };
+type ApiMenuVariant = { name: string; price: number; isAvailable?: boolean };
 
 type ApiMenuItem = {
   id: string;
@@ -22,6 +22,8 @@ type ApiMenuItem = {
   tags: string[];
   ingredients: string[];
   dietary: DietaryType | null;
+  dietaryLabel?: string | null;
+  dietaryColor?: string | null;
   isAvailable: boolean;
   isFeatured: boolean;
   variants: ApiMenuVariant[];
@@ -31,11 +33,13 @@ type ApiMenuItem = {
 type ApiMenuCategory = {
   id: string;
   slug: string;
-  group: 'FOOD' | 'BEVERAGES' | 'BAR';
+  group: string;
   name: string;
   description: string | null;
   items: ApiMenuItem[];
 };
+
+type ApiMenuGroup = { key: string; name: string };
 
 /* =========================================================
    Local fallback (the site's original static menu)
@@ -55,11 +59,16 @@ function apiItemToLocal(item: ApiMenuItem): MenuItem {
     name: item.name,
     price: item.price ?? undefined,
     description: item.description ?? undefined,
-    variants: item.variants.length > 0 ? item.variants : undefined,
+    variants:
+      item.variants.length > 0
+        ? item.variants.map((v) => ({ name: v.name, price: v.price }))
+        : undefined,
     imageUrl: item.imageUrl,
     ingredients: item.ingredients,
     tags: item.tags,
     dietary: item.dietary,
+    dietaryLabel: item.dietaryLabel ?? null,
+    dietaryColor: item.dietaryColor ?? null,
     isAvailable: item.isAvailable,
     // The public API only ever returns published items.
     status: 'VERIFIED',
@@ -76,7 +85,10 @@ function apiItemToLocal(item: ApiMenuItem): MenuItem {
  * response from the admin-managed menu is shown as-is, not papered over.
  */
 export async function getMenuCategories(): Promise<MenuCategory[]> {
-  const data = await apiGet<{ categories: ApiMenuCategory[] }>(
+  const data = await apiGet<{
+    groups?: ApiMenuGroup[];
+    categories: ApiMenuCategory[];
+  }>(
     '/public/menu',
     { revalidate: 300 },
   );
@@ -85,9 +97,12 @@ export async function getMenuCategories(): Promise<MenuCategory[]> {
     return localVisibleCategories();
   }
 
+  const groupNames = new Map((data.groups ?? []).map((g) => [g.key, g.name]));
+
   return data.categories.map((category) => ({
     id: category.id,
     group: category.group,
+    groupName: groupNames.get(category.group),
     name: category.name,
     items: category.items.map(apiItemToLocal),
   }));
@@ -100,7 +115,7 @@ export type FeaturedMenuItem = {
   price: number | null;
   imageUrl: string | null;
   categoryName: string | null;
-  group: 'FOOD' | 'BEVERAGES' | 'BAR' | null;
+  group: string | null;
 };
 
 /**

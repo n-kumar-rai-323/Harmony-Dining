@@ -20,3 +20,6 @@ dist/
 Thumbs.db
 
 *.tar.gz
+e2e/.auth.json
+e2e/out-*.png
+test-results/

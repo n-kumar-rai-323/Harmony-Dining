@@ -39,6 +39,13 @@ const SECRET_KEYS = new Set([
 /** Strips anything that looks like a credential before it is stored. */
 function redact(value: unknown, depth = 0): unknown {
   if (value == null || depth > 6) return value;
+  // Dates, Prisma Decimals etc. serialise themselves; walking their fields would mangle them.
+  if (
+    typeof value === 'object' &&
+    typeof (value as { toJSON?: unknown }).toJSON === 'function'
+  ) {
+    return (value as { toJSON: () => unknown }).toJSON();
+  }
   if (Array.isArray(value)) return value.map((v) => redact(v, depth + 1));
   if (typeof value === 'object') {
     const out: Record<string, unknown> = {};

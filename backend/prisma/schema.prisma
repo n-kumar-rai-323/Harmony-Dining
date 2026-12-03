@@ -131,6 +131,7 @@ model Media {
   deletedAt        DateTime?
 
   menuItems       MenuItem[]
+  variantPhotos   MenuItemVariant[]
   galleryItems    GalleryItem[]
   eventCovers     Event[]        @relation("EventCover")
   eventMedia      EventMedia[]
@@ -146,15 +147,18 @@ model Media {
 // MENU
 // ============================================================
 
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// Legacy enums. Kept so existing rows and old API clients keep working;
+// the configurable tables below (MenuGroupConfig, DietaryOption) are the
+// source of truth and these columns are only mirrored for compatibility.
 enum MenuGroup {
   FOOD
   BEVERAGES
   BAR
-}
-
-enum PublishStatus {
-  DRAFT
-  PUBLISHED
 }
 
 enum DietaryType {
@@ -163,52 +167,153 @@ enum DietaryType {
   EGG
 }
 
-model MenuCategory {
-  id          String        @id @default(cuid())
+// Review state for template-imported data that the source document does not
+// confirm (prices, dietary classification). PENDING_REVIEW items can never be
+// published.
+enum MenuReviewStatus {
+  CONFIRMED
+  PENDING_REVIEW
+}
+
+model MenuGroupConfig {
+  id          String    @id @default(cuid())
+  key         String    @unique
   name        String
-  slug        String        @unique
   description String?
-  group       MenuGroup
-  sortOrder   Int           @default(0)
-  status      PublishStatus @default(DRAFT)
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  deletedAt   DateTime?
+  icon        String?
+  color       String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  // Set when created by a menu template; makes template apply idempotent.
+  sourceKey   String?   @unique
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  archivedAt  DateTime?
+
+  categories MenuCategory[]
+
+  @@index([sortOrder])
+  @@index([archivedAt])
+  @@map("menu_groups")
+}
+
+model DietaryOption {
+  id          String    @id @default(cuid())
+  key         String    @unique
+  name        String
+  description String?
+  icon        String?
+  color       String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  sourceKey   String?   @unique
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  archivedAt  DateTime?
 
   items MenuItem[]
 
+  @@index([sortOrder])
+  @@map("dietary_options")
+}
+
+model MenuCategory {
+  id          String           @id @default(cuid())
+  name        String
+  slug        String           @unique
+  description String?
+  // Legacy enum, mirrored from groupConfig.key when it matches a legacy value.
+  group       MenuGroup?
+  groupId     String?
+  groupConfig MenuGroupConfig? @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  icon        String?
+  color       String?
+  sortOrder   Int              @default(0)
+  status      PublishStatus    @default(DRAFT)
+  isActive    Boolean          @default(true)
+  sourceKey   String?          @unique
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  deletedAt   DateTime?
+
+  items         MenuItem[]
+  subcategories MenuSubcategory[]
+
   @@index([group, sortOrder])
+  @@index([groupId, sortOrder])
   @@index([status])
   @@index([deletedAt])
   @@map("menu_categories")
 }
 
-model MenuItem {
-  id          String        @id @default(cuid())
+// Optional second level under a category. A category may hold items directly.
+model MenuSubcategory {
+  id          String       @id @default(cuid())
   categoryId  String
-  category    MenuCategory  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category    MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   name        String
   slug        String
   description String?
-  // Fixed price. Null when the item only has variants.
-  price       Decimal?      @db.Decimal(10, 2)
-  mediaId     String
-  media       Media         @relation(fields: [mediaId], references: [id], onDelete: Restrict)
-  dietary     DietaryType?
-  status      PublishStatus @default(DRAFT)
-  isAvailable Boolean       @default(true)
-  isFeatured  Boolean       @default(false)
-  sortOrder   Int           @default(0)
-  tags        String[]      @default([])
-  ingredients String[]      @default([])
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
-  deletedAt   DateTime?
+  sortOrder   Int          @default(0)
+  isActive    Boolean      @default(true)
+  // true = suggested organisational subcategory, not a heading in the source menu.
+  isSuggested Boolean      @default(false)
+  sourceKey   String?      @unique
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  archivedAt  DateTime?
 
-  variants MenuItemVariant[]
+  items MenuItem[]
+
+  @@unique([categoryId, slug])
+  @@index([categoryId, sortOrder])
+  @@index([archivedAt])
+  @@map("menu_subcategories")
+}
+
+model MenuItem {
+  id            String           @id @default(cuid())
+  categoryId    String
+  category      MenuCategory     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  subcategoryId String?
+  subcategory   MenuSubcategory? @relation(fields: [subcategoryId], references: [id], onDelete: Restrict)
+  name          String
+  slug          String
+  description   String?
+  // Fixed price. Null when the item only has variants or is pending review.
+  price         Decimal?         @db.Decimal(10, 2)
+  // Photo is optional: template-imported items have none until one is uploaded.
+  mediaId       String?
+  media         Media?           @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  // Legacy enum mirrored from dietaryOption.key when it matches.
+  dietary       DietaryType?
+  dietaryId     String?
+  dietaryOption DietaryOption?   @relation(fields: [dietaryId], references: [id], onDelete: Restrict)
+  status        PublishStatus    @default(DRAFT)
+  reviewStatus  MenuReviewStatus   @default(CONFIRMED)
+  isAvailable   Boolean          @default(true)
+  isFeatured    Boolean          @default(false)
+  isActive      Boolean          @default(true)
+  sortOrder     Int              @default(0)
+  tags          String[]         @default([])
+  ingredients   String[]         @default([])
+  allergens     String[]         @default([])
+  // 0 (none) .. 5. Null = not specified.
+  spiceLevel      Int?
+  prepTimeMinutes Int?
+  sourceKey     String?          @unique
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  deletedAt     DateTime?
+
+  variants      MenuItemVariant[]
+  variantGroups MenuItemVariantGroup[]
+  addOns        MenuItemAddOn[]
 
   @@unique([categoryId, slug])
   @@index([mediaId])
+  @@index([subcategoryId])
+  @@index([dietaryId])
   @@index([status])
   @@index([isFeatured])
   @@index([categoryId, sortOrder])
@@ -216,16 +321,131 @@ model MenuItem {
   @@map("menu_items")
 }
 
-model MenuItemVariant {
-  id        String   @id @default(cuid())
-  itemId    String
-  item      MenuItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
-  label     String
-  price     Decimal  @db.Decimal(10, 2)
-  sortOrder Int      @default(0)
+// Reusable variant dimension, e.g. "Filling" or "Preparation style".
+model MenuVariantGroup {
+  id          String    @id @default(cuid())
+  key         String    @unique
+  name        String
+  description String?
+  sortOrder   Int       @default(0)
+  isActive    Boolean   @default(true)
+  sourceKey   String?   @unique
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  archivedAt  DateTime?
 
+  values MenuVariantValue[]
+  items  MenuItemVariantGroup[]
+
+  @@map("menu_variant_groups")
+}
+
+model MenuVariantValue {
+  id         String           @id @default(cuid())
+  groupId    String
+  group      MenuVariantGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  label      String
+  sortOrder  Int              @default(0)
+  isActive   Boolean          @default(true)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  archivedAt DateTime?
+
+  options MenuItemVariantOption[]
+
+  @@unique([groupId, label])
+  @@index([groupId, sortOrder])
+  @@map("menu_variant_values")
+}
+
+// Which variant dimensions an item uses, and which values apply to it.
+model MenuItemVariantGroup {
+  id        String           @id @default(cuid())
+  itemId    String
+  item      MenuItem         @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  groupId   String
+  group     MenuVariantGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  // Restricts the group's values to this subset; empty = all active values.
+  valueIds  String[]         @default([])
+  sortOrder Int              @default(0)
+
+  @@unique([itemId, groupId])
+  @@map("menu_item_variant_groups")
+}
+
+// One orderable combination (or a simple labelled variant) with its own price.
+model MenuItemVariant {
+  id          String   @id @default(cuid())
+  itemId      String
+  item        MenuItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  label       String
+  // Null while pending review; such variants are never orderable.
+  price       Decimal? @db.Decimal(10, 2)
+  mediaId     String?
+  media       Media?   @relation(fields: [mediaId], references: [id], onDelete: SetNull)
+  isAvailable Boolean  @default(true)
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  // Sorted value ids joined with "|"; empty for a plain label variant.
+  // Unique per item so the same combination cannot exist twice.
+  comboKey    String   @default("")
+
+  options MenuItemVariantOption[]
+
+  @@unique([itemId, comboKey, label])
   @@index([itemId, sortOrder])
+  @@index([mediaId])
   @@map("menu_item_variants")
+}
+
+model MenuItemVariantOption {
+  variantId String
+  variant   MenuItemVariant  @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  valueId   String
+  value     MenuVariantValue @relation(fields: [valueId], references: [id], onDelete: Restrict)
+
+  @@id([variantId, valueId])
+  @@index([valueId])
+  @@map("menu_item_variant_options")
+}
+
+model MenuAddOn {
+  id         String    @id @default(cuid())
+  name       String    @unique
+  price      Decimal?  @db.Decimal(10, 2)
+  sortOrder  Int       @default(0)
+  isActive   Boolean   @default(true)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  archivedAt DateTime?
+
+  items MenuItemAddOn[]
+
+  @@map("menu_add_ons")
+}
+
+model MenuItemAddOn {
+  itemId    String
+  item      MenuItem  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  addOnId   String
+  addOn     MenuAddOn @relation(fields: [addOnId], references: [id], onDelete: Restrict)
+  sortOrder Int       @default(0)
+
+  @@id([itemId, addOnId])
+  @@map("menu_item_add_ons")
+}
+
+// Records which template versions were applied (audit + idempotency).
+model MenuTemplateApplication {
+  id          String   @id @default(cuid())
+  templateKey String
+  version     Int
+  appliedById String?
+  summary     Json
+  createdAt   DateTime @default(now())
+
+  @@index([templateKey])
+  @@map("menu_template_applications")
 }
 
 // ============================================================

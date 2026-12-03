@@ -105,7 +105,7 @@ describe('Menu (e2e)', () => {
     expect(res.headers['cache-control']).toContain('no-store');
   });
 
-  it('rejects an item with no price / label / variant (400)', async () => {
+  it('allows an unpriced draft but refuses to publish it (400)', async () => {
     const cat = await request(app.getHttpServer())
       .post('/api/admin/menu/categories')
       .set('Cookie', ownerCookie)
@@ -113,10 +113,16 @@ describe('Menu (e2e)', () => {
       .expect(201);
     createdCategoryIds.push(cat.body.id);
 
-    await request(app.getHttpServer())
+    const draft = await request(app.getHttpServer())
       .post('/api/admin/menu/items')
       .set('Cookie', ownerCookie)
       .send({ categoryId: cat.body.id, name: 'No Price' })
+      .expect(201);
+    expect(draft.body.status).toBe('DRAFT');
+
+    await request(app.getHttpServer())
+      .post(`/api/admin/menu/items/${draft.body.id}/publish`)
+      .set('Cookie', ownerCookie)
       .expect(400);
   });
 

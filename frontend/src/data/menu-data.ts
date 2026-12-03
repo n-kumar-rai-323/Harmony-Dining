@@ -1,4 +1,5 @@
-export type MenuGroup = 'FOOD' | 'BEVERAGES' | 'BAR';
+/** Group key. FOOD / BEVERAGES / BAR by default, but admins can create more. */
+export type MenuGroup = string;
 
 export type MenuStatus =
   | 'VERIFIED'
@@ -10,7 +11,8 @@ export type MenuVariant = {
   price: number;
 };
 
-export type DietaryType = 'VEG' | 'NON_VEG' | 'EGG';
+/** Dietary key: VEG / NON_VEG / EGG by default; VEGAN, JAIN or custom keys are allowed. */
+export type DietaryType = string;
 
 export type MenuItem = {
   name: string;
@@ -23,12 +25,16 @@ export type MenuItem = {
   ingredients?: string[];
   tags?: string[];
   dietary?: DietaryType | null;
+  dietaryLabel?: string | null;
+  dietaryColor?: string | null;
   isAvailable?: boolean;
 };
 
 export type MenuCategory = {
   id: string;
   group: MenuGroup;
+  /** Display name of the group (from the admin-managed group list). */
+  groupName?: string;
   name: string;
   items: MenuItem[];
 };
