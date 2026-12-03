@@ -28,6 +28,10 @@ export type MenuItem = {
   dietaryLabel?: string | null;
   dietaryColor?: string | null;
   isAvailable?: boolean;
+  subcategory?: string | null;
+  allergens?: string[];
+  spiceLevel?: number | null;
+  prepTimeMinutes?: number | null;
 };
 
 export type MenuCategory = {
