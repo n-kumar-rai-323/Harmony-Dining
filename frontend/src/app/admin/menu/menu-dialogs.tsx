@@ -3,6 +3,9 @@
 import { useMemo, useState } from 'react';
 
 import {
+  Accordion,
+  AccordionDetails,
+  AccordionSummary,
   alpha,
   Alert,
   Autocomplete,
@@ -17,6 +20,7 @@ import {
   Divider,
   FormControlLabel,
   IconButton,
+  ListSubheader,
   MenuItem,
   Stack,
   Switch,
@@ -31,6 +35,7 @@ import DeleteOutlineRoundedIcon from '@mui/icons-material/DeleteOutlineRounded';
 import RestaurantMenuRoundedIcon from '@mui/icons-material/RestaurantMenuRounded';
 import UploadRoundedIcon from '@mui/icons-material/UploadRounded';
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
+import ExpandMoreRoundedIcon from '@mui/icons-material/ExpandMoreRounded';
 
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
@@ -474,7 +479,6 @@ export function ItemDialog({
   const restricted = useWatch({ control, name: 'variantGroupValues' }) ?? {};
   const watchedVariants = useWatch({ control, name: 'variants' }) ?? [];
 
-  const categoriesInGroup = allCategories.filter((c) => c.groupId === groupId);
   const selectedCategory = allCategories.find((c) => c.id === categoryId);
   const subcategories = mergeById(selectedCategory?.subcategories ?? [], xSubs.filter((s) => s.categoryId === categoryId)).filter(
     (s) => !s.archivedAt,
@@ -633,6 +637,149 @@ export function ItemDialog({
               </Alert>
             )}
 
+            <FormSection title="Dish">
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <Controller
+                  name="categoryId"
+                  control={control}
+                  render={({ field, fieldState }) => (
+                    <TextField
+                      {...field}
+                      select
+                      label="Category *"
+                      size="small"
+                      fullWidth
+                      data-testid="item-category"
+                      onChange={(e) => {
+                        if (e.target.value === NEW_VALUE) {
+                          setQuick('category');
+                          return;
+                        }
+                        field.onChange(e.target.value);
+                        const picked = allCategories.find((c) => c.id === e.target.value);
+                        if (picked?.groupId) setGroupId(picked.groupId);
+                        setValue('subcategoryId', '');
+                      }}
+                      error={Boolean(fieldState.error)}
+                      helperText={fieldState.error?.message}
+                    >
+                      {allGroups.flatMap((g) => {
+                        const cats = allCategories.filter((c) => c.groupId === g.id && !c.deletedAt);
+                        if (cats.length === 0) return [];
+                        return [
+                          allGroups.length > 1 ? (
+                            <ListSubheader key={`h-${g.id}`} sx={{ lineHeight: '32px' }}>{g.name}</ListSubheader>
+                          ) : null,
+                          ...cats.map((c) => (
+                            <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
+                          )),
+                        ];
+                      })}
+                      <Divider component="li" />
+                      <MenuItem value={NEW_VALUE}>
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'primary.main' }}>
+                          <AddRoundedIcon fontSize="small" />
+                          <span>Create new category</span>
+                        </Stack>
+                      </MenuItem>
+                    </TextField>
+                  )}
+                />
+                <Controller
+                  name="dietaryId"
+                  control={control}
+                  render={({ field }) => {
+                    const chosen = allDietary.find((d) => d.id === field.value);
+                    return (
+                      <TextField
+                        {...field}
+                        select
+                        label="Veg / Non-veg"
+                        size="small"
+                        fullWidth
+                        data-testid="item-dietary"
+                        slotProps={{
+                          inputLabel: { shrink: true },
+                          select: {
+                            displayEmpty: true,
+                            renderValue: () => (
+                              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                                <DietaryMark option={chosen} />
+                                <span>{chosen ? chosen.name : 'None'}</span>
+                              </Stack>
+                            ),
+                          },
+                        }}
+                        onChange={(e) => {
+                          if (e.target.value === NEW_VALUE) {
+                            setQuick('dietary');
+                            return;
+                          }
+                          field.onChange(e.target.value);
+                        }}
+                      >
+                        <MenuItem value="">
+                          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                            <DietaryMark option={null} />
+                            <Typography variant="body2" color="text.secondary">None</Typography>
+                          </Stack>
+                        </MenuItem>
+                        {allDietary.filter((d) => d.key !== 'NONE').map((d) => (
+                          <MenuItem key={d.id} value={d.id} disabled={!d.isActive}>
+                            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                              <DietaryMark option={d} />
+                              <span>{d.name}</span>
+                            </Stack>
+                          </MenuItem>
+                        ))}
+                        <Divider component="li" />
+                        <MenuItem value={NEW_VALUE}>
+                          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'primary.main' }}>
+                            <AddRoundedIcon fontSize="small" />
+                            <span>Create new dietary option</span>
+                          </Stack>
+                        </MenuItem>
+                      </TextField>
+                    );
+                  }}
+                />
+              </Stack>
+              <Controller
+                name="name"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    label="Name"
+                    fullWidth
+                    size="small"
+                    slotProps={{ htmlInput: { maxLength: MENU_ITEM_LIMITS.name, 'data-testid': 'item-name' } }}
+                    error={Boolean(fieldState.error)}
+                    helperText={fieldState.error?.message ?? `${field.value.length}/${MENU_ITEM_LIMITS.name}`}
+                  />
+                )}
+              />
+              <Controller
+                name="description"
+                control={control}
+                render={({ field, fieldState }) => (
+                  <TextField
+                    {...field}
+                    label="Description"
+                    fullWidth
+                    size="small"
+                    multiline
+                    minRows={2}
+                    slotProps={{ htmlInput: { maxLength: MENU_ITEM_LIMITS.description } }}
+                    error={Boolean(fieldState.error)}
+                    helperText={fieldState.error?.message ?? `${(field.value ?? '').length}/${MENU_ITEM_LIMITS.description}`}
+                  />
+                )}
+              />
+            </FormSection>
+
+            <Divider />
+
             <FormSection title="Photo (optional)">
               <Box
                 component="label"
@@ -717,212 +864,7 @@ export function ItemDialog({
 
             <Divider />
 
-            <FormSection title="Details">
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField
-                  select
-                  label="Group"
-                  size="small"
-                  fullWidth
-                  value={groupId}
-                  data-testid="item-group"
-                  onChange={(e) => {
-                    if (e.target.value === NEW_VALUE) {
-                      setQuick('group');
-                      return;
-                    }
-                    setGroupId(e.target.value);
-                    // Dependent dropdowns: a category/subcategory from another group no longer applies.
-                    const cur = allCategories.find((c) => c.id === getValues('categoryId'));
-                    if (cur?.groupId !== e.target.value) {
-                      setValue('categoryId', '');
-                      setValue('subcategoryId', '');
-                    }
-                  }}
-                >
-                  {allGroups.map((g) => (
-                    <MenuItem key={g.id} value={g.id}>{g.name}</MenuItem>
-                  ))}
-                  <Divider component="li" />
-                  <MenuItem value={NEW_VALUE}>
-                    <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'primary.main' }}>
-                      <AddRoundedIcon fontSize="small" />
-                      <span>Create new group</span>
-                    </Stack>
-                  </MenuItem>
-                </TextField>
-                <Controller
-                  name="categoryId"
-                  control={control}
-                  render={({ field, fieldState }) => (
-                    <TextField
-                      {...field}
-                      select
-                      label="Category"
-                      size="small"
-                      fullWidth
-                      data-testid="item-category"
-                      onChange={(e) => {
-                        if (e.target.value === NEW_VALUE) {
-                          setQuick('category');
-                          return;
-                        }
-                        field.onChange(e.target.value);
-                        setValue('subcategoryId', '');
-                      }}
-                      error={Boolean(fieldState.error)}
-                      helperText={fieldState.error?.message}
-                    >
-                      {categoriesInGroup.map((c) => (
-                        <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
-                      ))}
-                      <Divider component="li" />
-                      <MenuItem value={NEW_VALUE}>
-                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'primary.main' }}>
-                          <AddRoundedIcon fontSize="small" />
-                          <span>Create new category</span>
-                        </Stack>
-                      </MenuItem>
-                    </TextField>
-                  )}
-                />
-              </Stack>
-
-              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <Controller
-                  name="subcategoryId"
-                  control={control}
-                  render={({ field }) => (
-                    <TextField
-                      {...field}
-                      select
-                      label="Subcategory (optional)"
-                      size="small"
-                      fullWidth
-                      disabled={!categoryId}
-                      data-testid="item-subcategory"
-                      slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
-                      onChange={(e) => {
-                        if (e.target.value === NEW_VALUE) {
-                          setQuick('subcategory');
-                          return;
-                        }
-                        field.onChange(e.target.value);
-                      }}
-                    >
-                      <MenuItem value="">
-                        <Typography variant="body2" color="text.secondary">None</Typography>
-                      </MenuItem>
-                      {subcategories.map((s) => (
-                        <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
-                      ))}
-                      <Divider component="li" />
-                      <MenuItem value={NEW_VALUE}>
-                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'primary.main' }}>
-                          <AddRoundedIcon fontSize="small" />
-                          <span>Create new subcategory</span>
-                        </Stack>
-                      </MenuItem>
-                    </TextField>
-                  )}
-                />
-                <Controller
-                  name="dietaryId"
-                  control={control}
-                  render={({ field }) => {
-                    const chosen = allDietary.find((d) => d.id === field.value);
-                    return (
-                      <TextField
-                        {...field}
-                        select
-                        label="Dietary"
-                        size="small"
-                        fullWidth
-                        data-testid="item-dietary"
-                        slotProps={{
-                          inputLabel: { shrink: true },
-                          select: {
-                            displayEmpty: true,
-                            renderValue: () => (
-                              <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                                <DietaryMark option={chosen} />
-                                <span>{chosen ? chosen.name : 'None'}</span>
-                              </Stack>
-                            ),
-                          },
-                        }}
-                        onChange={(e) => {
-                          if (e.target.value === NEW_VALUE) {
-                            setQuick('dietary');
-                            return;
-                          }
-                          field.onChange(e.target.value);
-                        }}
-                      >
-                        <MenuItem value="">
-                          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                            <DietaryMark option={null} />
-                            <Typography variant="body2" color="text.secondary">None</Typography>
-                          </Stack>
-                        </MenuItem>
-                        {allDietary.filter((d) => d.key !== 'NONE').map((d) => (
-                          <MenuItem key={d.id} value={d.id} disabled={!d.isActive}>
-                            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                              <DietaryMark option={d} />
-                              <span>{d.name}</span>
-                            </Stack>
-                          </MenuItem>
-                        ))}
-                        <Divider component="li" />
-                        <MenuItem value={NEW_VALUE}>
-                          <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'primary.main' }}>
-                            <AddRoundedIcon fontSize="small" />
-                            <span>Create new dietary option</span>
-                          </Stack>
-                        </MenuItem>
-                      </TextField>
-                    );
-                  }}
-                />
-              </Stack>
-
-              <Controller
-                name="name"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <TextField
-                    {...field}
-                    label="Name"
-                    fullWidth
-                    size="small"
-                    slotProps={{ htmlInput: { maxLength: MENU_ITEM_LIMITS.name, 'data-testid': 'item-name' } }}
-                    error={Boolean(fieldState.error)}
-                    helperText={fieldState.error?.message ?? `${field.value.length}/${MENU_ITEM_LIMITS.name}`}
-                  />
-                )}
-              />
-              <Controller
-                name="description"
-                control={control}
-                render={({ field, fieldState }) => (
-                  <TextField
-                    {...field}
-                    label="Description"
-                    fullWidth
-                    size="small"
-                    multiline
-                    minRows={2}
-                    slotProps={{ htmlInput: { maxLength: MENU_ITEM_LIMITS.description } }}
-                    error={Boolean(fieldState.error)}
-                    helperText={fieldState.error?.message ?? `${(field.value ?? '').length}/${MENU_ITEM_LIMITS.description}`}
-                  />
-                )}
-              />
-            </FormSection>
-
-            <Divider />
-
-            <FormSection title="Pricing">
+            <FormSection title="Price">
               <Controller
                 name="priceMode"
                 control={control}
@@ -936,7 +878,7 @@ export function ItemDialog({
                     color="primary"
                   >
                     <ToggleButton value="number" data-testid="item-mode-price">Single price</ToggleButton>
-                    <ToggleButton value="variants" data-testid="item-mode-variants">Portions / variants</ToggleButton>
+                    <ToggleButton value="variants" data-testid="item-mode-variants">Different sizes / portions</ToggleButton>
                   </ToggleButtonGroup>
                 )}
               />
@@ -1121,7 +1063,54 @@ export function ItemDialog({
 
             <Divider />
 
-            <FormSection title="More info">
+            <Accordion disableGutters variant="outlined" data-testid="item-more" sx={{ '&::before': { display: 'none' } }}>
+              <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
+                <Stack>
+                  <Typography sx={{ fontWeight: 600 }}>More details (optional)</Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    Subcategory, spice level, allergens, ingredients, add-ons, visibility
+                  </Typography>
+                </Stack>
+              </AccordionSummary>
+              <AccordionDetails>
+                <Stack spacing={2}>
+                <Controller
+                  name="subcategoryId"
+                  control={control}
+                  render={({ field }) => (
+                    <TextField
+                      {...field}
+                      select
+                      label="Subcategory (optional)"
+                      size="small"
+                      fullWidth
+                      disabled={!categoryId}
+                      data-testid="item-subcategory"
+                      slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
+                      onChange={(e) => {
+                        if (e.target.value === NEW_VALUE) {
+                          setQuick('subcategory');
+                          return;
+                        }
+                        field.onChange(e.target.value);
+                      }}
+                    >
+                      <MenuItem value="">
+                        <Typography variant="body2" color="text.secondary">None</Typography>
+                      </MenuItem>
+                      {subcategories.map((s) => (
+                        <MenuItem key={s.id} value={s.id}>{s.name}</MenuItem>
+                      ))}
+                      <Divider component="li" />
+                      <MenuItem value={NEW_VALUE}>
+                        <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', color: 'primary.main' }}>
+                          <AddRoundedIcon fontSize="small" />
+                          <span>Create new subcategory</span>
+                        </Stack>
+                      </MenuItem>
+                    </TextField>
+                  )}
+                />
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                 <Controller
                   name="spiceLevel"
@@ -1219,7 +1208,9 @@ export function ItemDialog({
                   )}
                 />
               </Stack>
-            </FormSection>
+                </Stack>
+              </AccordionDetails>
+            </Accordion>
           </Stack>
         </DialogContent>
         <DialogActions>

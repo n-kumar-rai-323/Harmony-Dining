@@ -143,17 +143,6 @@ const sidebarIcons = [
   StarBorderRoundedIcon,
 ];
 
-const groupImage: Record<string, string> = {
-  FOOD:
-    '/images/menu/harmony-food-menu-bg.jpg',
-
-  BEVERAGES:
-    '/images/menu/harmony-beverages-menu-bg.jpg',
-
-  BAR:
-    '/images/menu/harmony-bar-menu-bg.jpg',
-};
-
 /* =========================================================
    HELPERS
 ========================================================= */
@@ -2022,143 +2011,41 @@ export default function MenuExperience({
                               },
                           }}
                         >
-                          {/* IMAGE */}
+                          {/* IMAGE: only shown when the dish has its own photo,
+                              so a stock picture is never passed off as the dish. */}
 
-                          <Box
-                            sx={{
-                              position:
-                                'relative',
-
-                              aspectRatio:
-                                '4 / 3',
-
-                              overflow:
-                                'hidden',
-                            }}
-                          >
-                            <Image
-                              src={
-                                entry
-                                  .item
-                                  .imageUrl ??
-                                groupImage[
-                                  entry
-                                    .group
-                                ] ??
-                                groupImage.FOOD
-                              }
-                              alt={
-                                entry
-                                  .item
-                                  .name
-                              }
-                              fill
-                              loading="lazy"
-                              quality={75}
-                              sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, (max-width: 1600px) 40vw, 28vw"
-                              style={{
-                                objectFit:
-                                  'cover',
-                                filter:
-                                  entry
-                                    .item
-                                    .isAvailable ===
-                                  false
-                                    ? 'grayscale(0.6) brightness(0.85)'
-                                    : undefined,
-                              }}
-                            />
-
-                            {entry.item
-                              .isAvailable ===
-                              false && (
-                              <Box
-                                sx={{
-                                  position:
-                                    'absolute',
-                                  top: 10,
-                                  left: 10,
-                                  px: 1,
-                                  py: 0.45,
-                                  borderRadius: 999,
-                                  bgcolor:
-                                    'error.dark',
-                                  color: '#fff',
-                                  boxShadow: (t) =>
-                                    t.shadows[3],
-                                }}
-                              >
-                                <Typography
-                                  variant="overline"
-                                  sx={{
-                                    fontWeight: 900,
-                                  }}
-                                >
-                                  Sold out
-                                </Typography>
-                              </Box>
-                            )}
-
+                          {entry.item.imageUrl && (
                             <Box
                               sx={{
-                                position:
-                                  'absolute',
-
-                                top: 10,
-                                right: 10,
-
-                                px: 1,
-                                py: 0.45,
-
-                                borderRadius:
-                                  999,
-
-                                bgcolor:
-                                  alpha(
-                                    theme
-                                      .palette
-                                      .background
-                                      .paper,
-                                    0.92,
-                                  ),
-
-                                color:
-                                  'primary.dark',
-
-                                boxShadow:
-                                  theme
-                                    .shadows[3],
-
-                                backdropFilter:
-                                  'blur(8px)',
-
-                                WebkitBackdropFilter:
-                                  'blur(8px)',
+                                position: 'relative',
+                                aspectRatio: '16 / 10',
+                                overflow: 'hidden',
+                                bgcolor: 'action.hover',
                               }}
                             >
-                              <Typography
-                                variant="overline"
-                                sx={{
-                                  fontWeight:
-                                    900,
+                              <Image
+                                src={entry.item.imageUrl}
+                                alt={entry.item.name}
+                                fill
+                                loading="lazy"
+                                quality={75}
+                                sizes="(max-width: 600px) 100vw, (max-width: 1200px) 50vw, (max-width: 1600px) 40vw, 28vw"
+                                style={{
+                                  objectFit: 'cover',
+                                  filter:
+                                    entry.item.isAvailable === false
+                                      ? 'grayscale(0.6) brightness(0.85)'
+                                      : undefined,
                                 }}
-                              >
-                                {entry.group ===
-                                'BEVERAGES'
-                                  ? 'DRINK'
-                                  : (
-                                      groupList.find((g) => g.key === entry.group)?.name ??
-                                      legacyGroupName(entry.group)
-                                    ).toUpperCase()}
-                              </Typography>
+                              />
                             </Box>
-                          </Box>
+                          )}
 
                           {/* CARD CONTENT */}
 
                           <Box
                             sx={{
-                              p: 1.45,
+                              p: 2,
 
                               flex: 1,
 
@@ -2322,6 +2209,14 @@ export default function MenuExperience({
                               <Typography variant="subtitle1" sx={{ fontWeight: 800, color: 'text.primary' }}>
                                 {price > 0 ? formatPrice(price) : 'Ask'}
                               </Typography>
+                              {entry.item.isAvailable === false && (
+                                <Chip
+                                  label="Sold out"
+                                  size="small"
+                                  color="error"
+                                  sx={{ ml: 'auto', height: 22, fontWeight: 700 }}
+                                />
+                              )}
                             </Box>
                           </Box>
                         </Box>

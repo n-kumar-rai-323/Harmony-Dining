@@ -68,8 +68,6 @@ test.describe('menu CRUD (UI)', () => {
     await openMenu(page);
     for (const n of names('Item')) {
       await page.getByTestId('add-item').click();
-      await page.getByTestId('item-group').click();
-      await page.getByRole('option', { name: names('Grp')[0] }).click();
       await page.getByTestId('item-category').click();
       await page.getByRole('option', { name: names('Cat')[0] }).click();
       await page.getByTestId('item-name').fill(n);
