@@ -126,6 +126,23 @@ describe('Menu (e2e)', () => {
       .expect(400);
   });
 
+  it('rejects absurd or malformed prices with 400 (never 500)', async () => {
+    const cat = await request(app.getHttpServer())
+      .post('/api/admin/menu/categories')
+      .set('Cookie', ownerCookie)
+      .send({ name: 'E2E Cat Price Limits', group: 'FOOD' })
+      .expect(201);
+    createdCategoryIds.push(cat.body.id);
+
+    for (const price of [1e12, -1, 12.345, 'abc']) {
+      await request(app.getHttpServer())
+        .post('/api/admin/menu/items')
+        .set('Cookie', ownerCookie)
+        .send({ categoryId: cat.body.id, name: 'Bad Price', price })
+        .expect(400);
+    }
+  });
+
   it('draft -> publish makes an item appear in the public menu', async () => {
     const cat = await request(app.getHttpServer())
       .post('/api/admin/menu/categories')
