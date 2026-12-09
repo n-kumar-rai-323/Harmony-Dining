@@ -316,6 +316,7 @@ export class CreateAddOnDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(1_000_000, { message: 'price must not exceed 1,000,000' })
   price?: number | null;
 
   @IsOptional()
@@ -338,6 +339,7 @@ export class UpdateAddOnDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(1_000_000, { message: 'price must not exceed 1,000,000' })
   price?: number | null;
 
   @IsOptional()
@@ -368,6 +370,7 @@ export class VariantDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(1_000_000, { message: 'price must not exceed 1,000,000' })
   price?: number | null;
 
   /** One value id per variant group the item uses (a "combination"). */
@@ -416,6 +419,7 @@ class ItemCommonDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(1_000_000, { message: 'price must not exceed 1,000,000' })
   price?: number | null;
 
   @IsOptional()

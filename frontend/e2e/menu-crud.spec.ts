@@ -99,14 +99,16 @@ test.describe('inline price', () => {
   test('click a price, type, Enter saves and persists', async ({ page }) => {
     await openMenu(page);
     await page.getByTestId('search-items').fill(`Item ${RUN} 1`);
+    await expect(page.locator('[data-testid^="price-edit-"]')).toHaveCount(1);
     const edit = page.locator('[data-testid^="price-edit-"]').first();
     await edit.click();
     const input = page.locator('[data-testid^="price-input-"]').first();
-    await input.fill('777');
+    const newPrice = String(1000 + Math.floor(Math.random() * 8999));
+    await input.fill(newPrice);
     await input.press('Enter');
     await expect(page.getByText('Price updated')).toBeVisible();
     await page.reload();
     await page.getByTestId('search-items').fill(`Item ${RUN} 1`);
-    await expect(page.getByText(/777/).first()).toBeVisible();
+    await expect(page.getByText(newPrice).first()).toBeVisible();
   });
 });

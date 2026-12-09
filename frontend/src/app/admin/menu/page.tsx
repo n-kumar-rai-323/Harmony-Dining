@@ -23,7 +23,10 @@ import {
   Switch,
   Tab,
   Tabs,
+  TablePagination,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -38,6 +41,8 @@ import RestaurantMenuRoundedIcon from '@mui/icons-material/RestaurantMenuRounded
 import CategoryRoundedIcon from '@mui/icons-material/CategoryRounded';
 import RemoveShoppingCartRoundedIcon from '@mui/icons-material/RemoveShoppingCartRounded';
 import ImageRoundedIcon from '@mui/icons-material/ImageRounded';
+import ViewListRoundedIcon from '@mui/icons-material/ViewListRounded';
+import ViewModuleRoundedIcon from '@mui/icons-material/ViewModuleRounded';
 import RestoreFromTrashRoundedIcon from '@mui/icons-material/RestoreFromTrashRounded';
 import SwapVertRoundedIcon from '@mui/icons-material/SwapVertRounded';
 import VisibilityRoundedIcon from '@mui/icons-material/VisibilityRounded';
@@ -168,6 +173,7 @@ export default function AdminMenuPage() {
 
   const [tab, setTab] = useState<'items' | 'config'>('items');
   const [showArchived, setShowArchived] = useState(false);
+  const [view, setView] = useState<'cards' | 'list'>('cards');
 
   const cats = useAdminQuery<MenuCategory[]>(`${MENU_PATH}/categories${showArchived ? '?archived=true' : ''}`);
   const groupsQ = useAdminQuery<MenuGroupConfig[]>(`${MENU_PATH}/groups`);
@@ -294,6 +300,7 @@ export default function AdminMenuPage() {
     {
       key: 'name',
       header: 'Item',
+      width: '34%',
       render: (r) => (
         <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }} data-testid={`item-row-${r.name}`}>
           {r.media?.url ? (
@@ -315,17 +322,17 @@ export default function AdminMenuPage() {
               <ImageRoundedIcon fontSize="small" />
             </Box>
           )}
-          <Box sx={{ minWidth: 0 }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap', rowGap: 0.25 }}>
               {r.dietaryOption && <DietaryMark option={r.dietaryOption} />}
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>{r.name}</Typography>
-              {r.isFeatured && <Chip size="small" label="Featured" color="primary" variant="outlined" />}
+              <Typography variant="body2" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{r.name}</Typography>
+              {r.isFeatured && <Chip size="small" label="Featured" color="primary" variant="outlined" sx={{ height: 20 }} />}
             </Stack>
             {r.description && (
               <Typography
                 variant="caption"
                 color="text.secondary"
-                sx={{ display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden', maxWidth: 380 }}
+                sx={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}
               >
                 {r.description}
               </Typography>
@@ -337,7 +344,7 @@ export default function AdminMenuPage() {
     {
       key: 'cat',
       header: 'Category',
-      width: 190,
+      width: 150,
       render: (r) => (
         <Box>
           <Typography variant="body2">{r.category.name}</Typography>
@@ -348,14 +355,14 @@ export default function AdminMenuPage() {
     {
       key: 'price',
       header: 'Price',
-      width: 120,
+      width: 100,
       render: (r) => <InlinePrice item={r} canEdit={canUpdate} onSaved={reloadAll} />,
     },
-    { key: 'variants', header: 'Variants', width: 80, align: 'right', render: (r) => r.variants.length || '—' },
+    { key: 'variants', header: 'Variants', width: 70, align: 'right', render: (r) => r.variants.length || '—' },
     {
       key: 'status',
       header: 'Status',
-      width: 200,
+      width: 140,
       render: (r) => {
         const blocker = publishBlocker(r);
         return (
@@ -406,7 +413,7 @@ export default function AdminMenuPage() {
         subtitle="Add and edit your dishes. Click a price to change it. Groups, templates and portion sizes are under Advanced setup."
         action={
           canCreate && tab === 'items' && (
-            <Button variant="contained" size="large" startIcon={<AddRoundedIcon />} onClick={() => setItemDialog('new')} data-testid="add-item">
+            <Button variant="contained" size="large" sx={{ whiteSpace: 'nowrap', flexShrink: 0 }} startIcon={<AddRoundedIcon />} onClick={() => setItemDialog('new')} data-testid="add-item">
               Add dish
             </Button>
           )
@@ -442,7 +449,7 @@ export default function AdminMenuPage() {
 
       {tab === 'items' && (
         <>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(4, minmax(0, 1fr))' }, gap: 2, mb: 3 }}>
             <StatCard label="Total items" value={totalItemsStat.data?.total ?? '—'} icon={RestaurantMenuRoundedIcon} />
             <StatCard label="Categories" value={cats.data?.filter((c) => !c.deletedAt).length ?? '—'} icon={CategoryRoundedIcon} />
             <StatCard
@@ -460,7 +467,7 @@ export default function AdminMenuPage() {
             />
           </Box>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '280px 1fr' }, gap: 3 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: '280px minmax(0, 1fr)' }, gap: 3 }}>
             {/* categories */}
             <Paper variant="outlined" sx={{ p: 1.5, alignSelf: 'start' }} data-testid="category-sidebar">
               <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
@@ -675,22 +682,111 @@ export default function AdminMenuPage() {
                 />
               )}
 
+              <Stack direction="row" sx={{ mb: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
+                <Typography variant="body2" color="text.secondary">
+                  {items.data?.total ?? 0} {(items.data?.total ?? 0) === 1 ? 'dish' : 'dishes'}
+                </Typography>
+                <ToggleButtonGroup
+                  size="small"
+                  exclusive
+                  value={view}
+                  onChange={(_, v) => v && setView(v)}
+                  aria-label="View"
+                >
+                  <ToggleButton value="cards" aria-label="Card view" data-testid="view-cards">
+                    <ViewModuleRoundedIcon fontSize="small" />
+                  </ToggleButton>
+                  <ToggleButton value="list" aria-label="List view" data-testid="view-list">
+                    <ViewListRoundedIcon fontSize="small" />
+                  </ToggleButton>
+                </ToggleButtonGroup>
+              </Stack>
+
               <QueryBoundary loading={items.loading && !items.data} error={items.error} onRetry={items.reload}>
-                <DataTable
-                  columns={columns}
-                  rows={rows}
-                  getRowKey={(r) => r.id}
-                  loading={items.loading}
-                  emptyText={showArchived ? 'No archived items.' : 'No items here yet.'}
-                  onRowClick={(r) => canUpdate && !r.deletedAt && setItemDialog(r)}
-                  pagination={{
-                    page: items.data?.page ?? 1,
-                    pageSize: items.data?.pageSize ?? 50,
-                    total: items.data?.total ?? 0,
-                    onPageChange: (p) => items.setParam('page', p),
-                    onPageSizeChange: (s) => items.setParam('pageSize', s),
-                  }}
-                />
+                {view === 'list' ? (
+                  <DataTable
+                    columns={columns}
+                    rows={rows}
+                    getRowKey={(r) => r.id}
+                    loading={items.loading}
+                    emptyText={showArchived ? 'No archived items.' : 'No items here yet.'}
+                    onRowClick={(r) => canUpdate && !r.deletedAt && setItemDialog(r)}
+                    pagination={{
+                      page: items.data?.page ?? 1,
+                      pageSize: items.data?.pageSize ?? 50,
+                      total: items.data?.total ?? 0,
+                      onPageChange: (p) => items.setParam('page', p),
+                      onPageSizeChange: (s) => items.setParam('pageSize', s),
+                    }}
+                  />
+                ) : (
+                  <Box data-testid="item-cards">
+                    {rows.length === 0 ? (
+                      <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}>
+                        <Typography color="text.secondary">
+                          {showArchived ? 'No archived items.' : 'No items here yet.'}
+                        </Typography>
+                      </Paper>
+                    ) : (
+                      <Box
+                        sx={{
+                          display: 'grid',
+                          gap: 2,
+                          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 270px), 1fr))',
+                          opacity: items.loading ? 0.6 : 1,
+                          transition: 'opacity 150ms',
+                        }}
+                      >
+                        {rows.map((r) => (
+                          <Paper
+                            key={r.id}
+                            variant="outlined"
+                            data-testid={`item-card-${r.id}`}
+                            onClick={() => canUpdate && !r.deletedAt && setItemDialog(r)}
+                            sx={{
+                              p: 2,
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 1.25,
+                              cursor: canUpdate && !r.deletedAt ? 'pointer' : 'default',
+                              opacity: r.deletedAt ? 0.7 : 1,
+                              borderColor: selected.has(r.id) ? 'primary.main' : 'divider',
+                              transition: 'box-shadow 150ms, border-color 150ms',
+                              '&:hover': { boxShadow: 2 },
+                            }}
+                          >
+                            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'flex-start' }}>
+                              <Box sx={{ ml: -1, mt: -0.5 }}>{columns.find((c) => c.key === 'select')!.render(r)}</Box>
+                              <Box sx={{ flex: 1, minWidth: 0 }}>{columns.find((c) => c.key === 'name')!.render(r)}</Box>
+                              <Box sx={{ mr: -1, mt: -0.5 }}>{columns.find((c) => c.key === 'actions')!.render(r)}</Box>
+                            </Stack>
+
+                            <Box>{columns.find((c) => c.key === 'cat')!.render(r)}</Box>
+
+                            <Stack
+                              direction="row"
+                              sx={{ mt: 'auto', pt: 1, alignItems: 'center', justifyContent: 'space-between', gap: 1, borderTop: '1px solid', borderColor: 'divider' }}
+                            >
+                              <Typography variant="subtitle1" component="div" sx={{ fontWeight: 800 }}>
+                                {columns.find((c) => c.key === 'price')!.render(r)}
+                              </Typography>
+                              <Box sx={{ minWidth: 0 }}>{columns.find((c) => c.key === 'status')!.render(r)}</Box>
+                            </Stack>
+                          </Paper>
+                        ))}
+                      </Box>
+                    )}
+                    <TablePagination
+                      component="div"
+                      count={items.data?.total ?? 0}
+                      page={(items.data?.page ?? 1) - 1}
+                      rowsPerPage={items.data?.pageSize ?? 50}
+                      rowsPerPageOptions={[12, 24, 50, 100]}
+                      onPageChange={(_, p) => items.setParam('page', p + 1)}
+                      onRowsPerPageChange={(e) => items.setParam('pageSize', Number(e.target.value))}
+                    />
+                  </Box>
+                )}
               </QueryBoundary>
               {activeSubs.length > 0 && !selectedSub && selectedCat && (
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
